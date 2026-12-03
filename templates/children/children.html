@@ -1,0 +1,44 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, empty, csrf with context %}
+{% block title %}أطفالي{% endblock %}
+
+{% block content %}
+{{ page_head('أطفالي', 'بيانات أطفالك وملاحظاتهم الخاصة. الجليسة بتشوف الملاحظات بعد ما تأكد الحجز بس.', 'fa-child') }}
+<section class="section-sm">
+    <div class="container admin-split">
+        <form method="post" class="side-form card-c card-pad {{ 'editing' if editing }}" data-validate>
+            {{ csrf() }}
+            {% if editing %}<input type="hidden" name="edit" value="{{ editing.id }}">{% endif %}
+            <input type="hidden" name="back" value="{{ request.args.get('back', '') }}">
+            <h2>{{ 'تعديل بيانات ' ~ editing.name if editing else 'ضيف طفل' }}</h2>
+            <div data-field><label class="form-label" for="name">الاسم</label><input class="form-control" id="name" name="name" value="{{ form.name }}" required minlength="2" maxlength="40"></div>
+            <div data-field><label class="form-label" for="birth_date">تاريخ الميلاد</label><input class="form-control" type="date" id="birth_date" name="birth_date" max="{{ today }}" value="{{ form.birth_date }}" required></div>
+            <div class="choice-row">
+                <label><input type="radio" name="gender" value="boy" {{ 'checked' if form.gender == 'boy' }}><span><i class="fas fa-male"></i> ولد</span></label>
+                <label><input type="radio" name="gender" value="girl" {{ 'checked' if form.gender == 'girl' }}><span><i class="fas fa-female"></i> بنت</span></label>
+            </div>
+            <div><label class="form-label" for="notes">ملاحظات خاصة</label><textarea class="form-control" id="notes" name="notes" rows="4" maxlength="500" placeholder="حساسية، أدوية، أكل بيحبه، ميعاد النوم، حاجات بتخوّفه…">{{ form.notes }}</textarea></div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> {{ 'حفظ' if editing else 'ضيف' }}</button>
+            {% if editing %}<a class="btn btn-ghost" href="{{ url_for('children') }}">إلغاء</a>{% endif %}
+        </form>
+        <div class="d-grid gap-3 align-content-start">
+            {% for c in children %}
+                <div class="child {{ 'editing' if editing and editing.id == c.id }}">
+                    <span class="child-face {{ c.gender }}"><i class="fas {{ 'fa-female' if c.gender == 'girl' else 'fa-male' }}"></i></span>
+                    <div class="flex-grow-1 min-w-0">
+                        <b>{{ c.name }}</b><small>{{ c.birth_date|age }} · {{ c.birth_date|full_date }} · {{ c.visits }} زيارة</small>
+                        {% if c.notes %}<div class="notes"><i class="fas fa-notes-medical"></i> {{ c.notes }}</div>{% endif %}
+                    </div>
+                    <div class="row-actions">
+                        <a class="btn btn-soft btn-sm" href="{{ url_for('children', edit=c.id) }}" aria-label="تعديل"><i class="fas fa-pen"></i></a>
+                        <form method="post" action="{{ url_for('child_delete', child_id=c.id) }}" data-confirm="تشيل {{ c.name }} من القائمة؟">{{ csrf() }}<button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="حذف"><i class="far fa-trash-alt"></i></button></form>
+                    </div>
+                </div>
+            {% else %}
+                {{ empty('fa-child', 'لسه ما ضفتش أطفال', 'ضيف طفلك وملاحظاته عشان تقدر تحجز جليسة.') }}
+            {% endfor %}
+            {% if children %}<a class="btn btn-primary justify-self-start" href="{{ url_for('sitters') }}"><i class="fas fa-search"></i> دوّر على جليسة</a>{% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

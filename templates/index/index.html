@@ -1,0 +1,121 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import sitter_card, stars, avatar with context %}
+{% block title %}الرئيسية{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='index/index.css') }}">{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-inner">
+        <div class="hero-text">
+            <span class="hero-kicker"><i class="fas fa-shield-alt"></i> كل الجليسات اتراجعت بياناتهن قبل ما يظهروا</span>
+            <h1>جليسة <span class="squiggle">موثوقة</span><br>وطفلك في حضن بيته</h1>
+            <p>دوّر على جليسة أطفال معتمدة في منطقتك وفي الميعاد اللي يناسبك، شوف خبرتها وتقييمات الأسر، واحجز زيارة في البيت وتابع الحجز لحد ما تخلص.</p>
+            <form class="hero-search" method="get" action="{{ url_for('sitters') }}" role="search">
+                <div class="hs-field"><label for="hsArea"><i class="fas fa-map-marker-alt"></i> المنطقة</label>
+                    <select class="form-select" id="hsArea" name="area"><option value="">كل المناطق</option>{% for a in AREAS %}<option {{ 'selected' if current_user and current_user.area == a }}>{{ a }}</option>{% endfor %}</select></div>
+                <div class="hs-field"><label for="hsDay"><i class="far fa-calendar"></i> اليوم</label><input class="form-control" type="date" id="hsDay" name="day" min="{{ today }}"></div>
+                <div class="hs-field"><label for="hsStart"><i class="far fa-clock"></i> من الساعة</label><input class="form-control" type="time" id="hsStart" name="start" step="1800"></div>
+                <div class="hs-field"><label for="hsHours"><i class="fas fa-hourglass-half"></i> المدة</label>
+                    <select class="form-select" id="hsHours" name="hours">{% for h in range(1, 9) %}<option value="{{ h }}" {{ 'selected' if h == 3 }}>{{ h|hours }}</option>{% endfor %}</select></div>
+                <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-search"></i> دوّر</button>
+            </form>
+            <div class="hero-trust"><span><i class="fas fa-user-check"></i> اعتماد بعد مراجعة البيانات</span><span><i class="fas fa-star"></i> تقييمات حقيقية بعد كل زيارة</span><span><i class="fas fa-percent"></i> خصم {{ DISCOUNT }}٪ على أول حجز</span></div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+            <div class="window">
+                <span class="moon"></span>
+                <span class="st s1"></span><span class="st s2"></span><span class="st s3"></span><span class="st s4"></span>
+                <span class="cloud c1"></span><span class="cloud c2"></span>
+                <i class="fas fa-baby crib"></i>
+            </div>
+            <div class="blocks"><span class="block b1">ح</span><span class="block b2">ض</span><span class="block b3">ن</span></div>
+            <div class="float f1"><span class="photo photo-sm blob-1">من</span><span><b>منى عبد الله</b><small>{{ stars(5) }} · 8 سنين خبرة</small></span></div>
+            <div class="float f2"><i class="fas fa-check-circle"></i><span><b>الحجز اتأكد</b><small>النهارده 6:00 م · 3 ساعات</small></span></div>
+            <div class="float f3"><i class="fas fa-clipboard-check"></i><span><b>تقرير الزيارة</b><small>أكل · نام · لعب واتبسط</small></span></div>
+        </div>
+    </div>
+</section>
+
+<section class="stats-strip">
+    <div class="container stats-inner">
+        <div><b>{{ stats.sitters }}</b><span>جليسة معتمدة</span></div>
+        <div><b>{{ stats.families }}</b><span>أسرة</span></div>
+        <div><b>{{ stats.visits }}</b><span>زيارة اكتملت</span></div>
+        <div><b>{{ stats.rating }}</b><span>متوسط التقييم</span></div>
+        <div><b>{{ stats.areas }}</b><span>منطقة</span></div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal"><div><span class="kicker">إزاي بتحجز</span><h2>4 خطوات وطفلك في إيد أمينة</h2></div></div>
+        <div class="steps reveal">
+            <div><span class="block b1">1</span><b>دوّر</b><span>بالمنطقة واليوم والساعة والسعر، والنظام يعرضلك الجليسات المتاحة بس.</span></div>
+            <div><span class="block b2">2</span><b>اختار</b><span>شوف خبرتها ومهاراتها وتقييمات الأسر اللي جربوها قبلك.</span></div>
+            <div><span class="block b3">3</span><b>احجز</b><span>حدد الأطفال والميعاد وعدد الساعات، والتكلفة بتتحسب لوحدها.</span></div>
+            <div><span class="block b4">4</span><b>تابع وقيّم</b><span>إشعار بكل تغيير في الحالة، وتقرير من الجليسة بعد الزيارة، وبعدين تقيّمها.</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="section-head reveal">
+            <div><span class="kicker">الأعلى تقييمًا</span><h2>جليسات الأسر بتثق فيهم</h2></div>
+            <a class="more" href="{{ url_for('sitters') }}">كل الجليسات <i class="fas fa-arrow-left"></i></a>
+        </div>
+        <div class="sitter-grid">{% for s in top %}<div class="reveal">{{ sitter_card(s) }}</div>{% endfor %}</div>
+    </div>
+</section>
+
+<section class="section safety">
+    <div class="container safety-inner">
+        <div class="reveal">
+            <span class="kicker">الأمان أولًا</span>
+            <h2>عشان ده طفلك… مفيش تهاون</h2>
+            <p>رعاية الأطفال مسؤولية كبيرة، فبنينا النظام حوالين الثقة والأمان:</p>
+        </div>
+        <div class="safety-grid reveal">
+            <div><i class="fas fa-user-check"></i><b>مراجعة قبل الظهور</b><span>الإدارة بتراجع الرقم القومي والسن والخبرة قبل ما الجليسة تظهر لأي أسرة.</span></div>
+            <div><i class="fas fa-user-shield"></i><b>خصوصية البيت</b><span>عنوانك وملاحظات طفلك ورقم الطوارئ بيظهروا للجليسة بعد ما تأكد الحجز بس.</span></div>
+            <div><i class="fas fa-notes-medical"></i><b>ملاحظات الطفل</b><span>الحساسية والأدوية ومواعيد النوم محفوظة في ملفه وبتوصل للجليسة مع كل حجز.</span></div>
+            <div><i class="fas fa-ban"></i><b>متابعة الجودة</b><span>التقييمات بتتراجع، والإدارة بتوقف أي جليسة مخالفة.</span></div>
+        </div>
+    </div>
+</section>
+
+{% if reviews %}
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal"><div><span class="kicker">كلام الأسر</span><h2>أمهات وآباء جرّبوا</h2></div></div>
+        <div class="grid-3">
+            {% for r in reviews %}
+                <figure class="story card-c reveal">
+                    {{ stars(r.rating) }}
+                    <blockquote>«{{ r.review }}»</blockquote>
+                    <figcaption>{{ avatar(r.parent_name, 'sm') }} <span><b>{{ r.parent_name }}</b> <small>عن {{ r.sitter_name }}</small></span></figcaption>
+                </figure>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="join reveal">
+            <div class="join-text">
+                <span class="hero-kicker"><i class="fas fa-hand-holding-heart"></i> للجليسات</span>
+                <h2>بتحبي الأطفال وعندك خبرة؟</h2>
+                <p>اشتغلي بمواعيد مرنة مع أسر كتير في منطقتك، وابني سمعتك بالتقييمات. ومفيش عمولة عليكي أول {{ FREE_COMMISSION_DAYS }} يوم بعد الاعتماد.</p>
+                <a class="btn btn-acc btn-lg" href="{{ url_for('register', **{'as': 'sitter'}) }}">سجّلي كجليسة</a>
+            </div>
+            <div class="join-tips">
+                {% for icon, title, text in tips %}<div class="tip-card"><span class="ic"><i class="fas {{ icon }}"></i></span><div><b>{{ title }}</b><span>{{ text }}</span></div></div>{% endfor %}
+                <a class="more" href="{{ url_for('about') }}#tips">نصايح أكتر لاختيار الجليسة <i class="fas fa-arrow-left"></i></a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

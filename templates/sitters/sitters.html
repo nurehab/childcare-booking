@@ -1,0 +1,43 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import sitter_card, page_head, empty with context %}
+{% block title %}الجليسات{% endblock %}
+
+{% block content %}
+{% call page_head('دوّر على جليسة', 'كل الجليسات هنا معتمدات. حدد اليوم والساعة عشان نوريك المتاحات بس.', 'fa-search') %}
+    <span class="chip chip-dark-c"><i class="fas fa-users"></i> {{ sitters|length }} جليسة</span>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        <form class="filter-bar" method="get" role="search">
+            <div class="search"><i class="fas fa-search"></i><label class="visually-hidden" for="q">بحث</label><input class="form-control" type="search" id="q" name="q" value="{{ f.q }}" placeholder="اسم الجليسة أو كلمة من النبذة…"></div>
+            <label class="visually-hidden" for="area">المنطقة</label>
+            <select class="form-select" id="area" name="area"><option value="">كل المناطق</option>{% for a in AREAS %}<option {{ 'selected' if f.area == a }}>{{ a }}</option>{% endfor %}</select>
+            <label class="visually-hidden" for="day">اليوم</label>
+            <input class="form-control" style="flex: 0 1 165px" type="date" id="day" name="day" min="{{ today }}" value="{{ f.day }}" title="اليوم">
+            <label class="visually-hidden" for="start">من الساعة</label>
+            <input class="form-control" style="flex: 0 1 130px" type="time" id="start" name="start" step="1800" value="{{ f.start }}" title="من الساعة">
+            <label class="visually-hidden" for="hours">المدة</label>
+            <select class="form-select" id="hours" name="hours" style="max-width: 120px">{% for h in range(1, MAX_HOURS + 1) %}<option value="{{ h }}" {{ 'selected' if f.hours == h|string or (not f.hours and h == 3) }}>{{ h|hours }}</option>{% endfor %}</select>
+            <label class="visually-hidden" for="max_rate">أقصى سعر</label>
+            <select class="form-select" id="max_rate" name="max_rate"><option value="">أي سعر</option>{% for r in [60, 80, 100, 150] %}<option value="{{ r }}" {{ 'selected' if f.max_rate == r|string }}>لحد {{ r }} ج.م/ساعة</option>{% endfor %}</select>
+            <label class="visually-hidden" for="min_years">الخبرة</label>
+            <select class="form-select" id="min_years" name="min_years"><option value="">أي خبرة</option>{% for y in [1, 3, 5, 10] %}<option value="{{ y }}" {{ 'selected' if f.min_years == y|string }}>{{ y|years }} أو أكتر</option>{% endfor %}</select>
+            <label class="visually-hidden" for="sort">الترتيب</label>
+            <select class="form-select" id="sort" name="sort">{% for k, v in SORTS.items() %}<option value="{{ k }}" {{ 'selected' if f.sort == k }}>{{ v }}</option>{% endfor %}</select>
+            <input type="hidden" name="skill" value="{{ f.skill }}">
+            <button class="btn btn-primary" type="submit"><i class="fas fa-filter"></i> تصفية</button>
+            {% if f.q or f.area or f.day or f.max_rate or f.min_years or f.skill %}<a class="btn btn-ghost" href="{{ url_for('sitters') }}">مسح</a>{% endif %}
+        </form>
+        <div class="chips-row" aria-label="المهارات">
+            <a href="{{ url_for('sitters', **clean(f, skill='')) }}" class="{{ 'active' if not f.skill }}">كل المهارات</a>
+            {% for k, v in SKILLS.items() %}<a href="{{ url_for('sitters', **clean(f, skill=k)) }}" class="{{ 'active' if f.skill == k }}"><i class="fas {{ v[1] }}"></i> {{ v[0] }}</a>{% endfor %}
+        </div>
+        {% if f.day %}<p class="notice notice-green"><i class="fas fa-calendar-check"></i><span>بنعرض الجليسات المتاحات يوم <b>{{ f.day|nice_date }}</b>{% if f.start %} من <b>{{ f.start|nice_clock }}</b> لمدة <b>{{ (f.hours or 1)|int|hours }}</b>{% endif %}.</span></p>{% endif %}
+        {% if sitters %}
+            <div class="sitter-grid">{% for s in sitters %}{{ sitter_card(s, keep) }}{% endfor %}</div>
+        {% else %}
+            {{ empty('fa-search', 'مفيش جليسات متاحة بالشروط دي', 'جرّب يوم أو ساعة تانية، أو شيل فلتر السعر أو المنطقة.', url_for('sitters'), 'كل الجليسات') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

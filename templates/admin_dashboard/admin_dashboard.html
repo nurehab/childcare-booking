@@ -1,0 +1,46 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, status_badge, stars, photo with context %}
+{% block title %}التقارير{% endblock %}
+
+{% block content %}
+{{ page_head('التقارير والإحصائيات', 'عدد الحجوزات وحالاتها، والجليسات، وجودة الخدمة.', 'fa-chart-pie') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="grid-4">
+            <a class="stat" href="{{ url_for('admin_users', role='parent') }}"><span class="stat-icon"><i class="fas fa-user-friends"></i></span><div><strong>{{ stats.parents }}</strong><span>ولي أمر · {{ stats.children }} طفل</span></div></a>
+            <a class="stat" href="{{ url_for('admin_sitters', status='approved') }}"><span class="stat-icon green"><i class="fas fa-hand-holding-heart"></i></span><div><strong>{{ stats.sitters }}</strong><span>جليسة معتمدة</span></div></a>
+            <a class="stat" href="{{ url_for('admin_sitters') }}"><span class="stat-icon {{ 'red' if stats.pending else 'acc' }}"><i class="fas fa-user-clock"></i></span><div><strong>{{ stats.pending }}</strong><span>جليسة مستنية المراجعة</span></div></a>
+            <a class="stat" href="{{ url_for('admin_bookings') }}"><span class="stat-icon acc"><i class="fas fa-calendar-alt"></i></span><div><strong>{{ stats.bookings }}</strong><span>حجز</span></div></a>
+            <div class="stat"><span class="stat-icon dark"><i class="far fa-clock"></i></span><div><strong>{{ stats.hours }}</strong><span>ساعة رعاية اكتملت</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-coins"></i></span><div><strong>{{ stats.commission|money }}</strong><span>عمولة {{ COMMISSION }}٪ من {{ stats.value|money }}</span></div></div>
+            <div class="stat"><span class="stat-icon amber"><i class="fas fa-star"></i></span><div><strong>{{ stats.rating }}</strong><span>متوسط التقييم</span></div></div>
+            <div class="stat"><span class="stat-icon {{ 'red' if low else 'green' }}"><i class="fas fa-exclamation-triangle"></i></span><div><strong>{{ low|length }}</strong><span>جليسة تقييمها أقل من 3.5</span></div></div>
+        </div>
+        <div class="grid-2 mt-4">
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-3">الحجوزات حسب الحالة</h2>
+                <div class="status-bars mb-3">{% for key in STATUSES %}{% if by_status.get(key) %}<span class="s-{{ key }}" style="flex: {{ by_status[key] }}" title="{{ STATUSES[key] }}: {{ by_status[key] }}"></span>{% endif %}{% endfor %}</div>
+                {% for key, label in STATUSES.items() %}<a class="dash-row" href="{{ url_for('admin_bookings', status=key) }}"><span class="badge-s s-{{ key }}">{{ label }}</span><b class="ms-auto">{{ by_status.get(key, 0) }}</b></a>{% endfor %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-3">الحجوزات حسب أيام الأسبوع</h2>
+                {% set top_d = (week|map(attribute=1)|max) or 1 %}
+                {% for name, n in week %}<div class="bar-row"><span>{{ name }}</span><span class="bar"><i style="width: {{ n / top_d * 100 }}%"></i></span><b>{{ n }}</b></div>{% endfor %}
+                <h2 class="h5 mt-4 mb-3">حسب المنطقة</h2>
+                {% set top_a = by_area[0].n if by_area else 1 %}
+                {% for row in by_area %}<div class="bar-row"><span>{{ row.area or '—' }}</span><span class="bar"><i style="width: {{ row.n / top_a * 100 }}%"></i></span><b>{{ row.n }}</b></div>{% endfor %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-2">أكتر الجليسات زيارات</h2>
+                {% for s in top %}<a class="dash-row" href="{{ url_for('sitter', sitter_id=s.user_id) }}">{{ photo(s.name, s.photo, 'sm') }}<span class="flex-grow-1"><b>{{ s.name }}</b><small>{{ s.area }} · {{ s.visits }} زيارة</small></span>{% if s.rating %}{{ stars(s.rating) }}{% endif %}</a>{% endfor %}
+                {% if low %}<h2 class="h6 mt-4 mb-2 text-danger"><i class="fas fa-exclamation-triangle"></i> محتاجين متابعة</h2>
+                    {% for s in low %}<a class="dash-row" href="{{ url_for('admin_sitters', status=s.status) }}"><span class="flex-grow-1"><b>{{ s.name }}</b><small>{{ s.ratings_count }} تقييم</small></span>{{ stars(s.rating) }} {{ s.rating }}</a>{% endfor %}{% endif %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5 mb-2">آخر الحجوزات</h2>
+                {% for b in latest %}<a class="dash-row" href="{{ url_for('booking', booking_id=b.id) }}"><span class="flex-grow-1"><b>{{ b.parent_name }} ← {{ b.sitter_name }}</b><small><span class="ltr">{{ b.id|code }}</span> · {{ b.day|nice_date }}</small></span>{{ status_badge(b.status) }}</a>{% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

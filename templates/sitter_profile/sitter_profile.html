@@ -1,0 +1,74 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, photo, sitter_badge, csrf with context %}
+{% block title %}ملفي{% endblock %}
+
+{% block content %}
+{% call page_head('ملفي كجليسة', 'البيانات دي اللي الأسر بتشوفها (ما عدا الرقم القومي، للإدارة بس).', 'fa-id-card') %}
+    <a class="btn btn-glass" href="{{ url_for('sitter', sitter_id=current_user.id) }}"><i class="far fa-eye"></i> شوفي صفحتك</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        <form method="post" enctype="multipart/form-data" class="admin-split" data-validate>
+            {{ csrf() }}
+            <aside class="side-form card-c card-pad">
+                <div class="photo-preview" id="photoPreview">{% if profile.photo %}<img src="{{ url_for('static', filename='uploads/' ~ profile.photo) }}" alt="">{% else %}{{ photo(current_user.name, None, 'xl') }}{% endif %}</div>
+                <div><label class="form-label" for="photo">صورتك <small class="text-muted-c">(اختياري، بتزوّد ثقة الأسر)</small></label><input class="form-control" type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+                <div class="d-flex align-items-center gap-2"><span>الحالة:</span>{{ sitter_badge(profile.status) }}</div>
+                <div>
+                    <b class="d-block mb-1">مراجعة الإدارة بتشمل:</b>
+                    {% set all_items = ['رقم موبايل صحيح', 'المنطقة', 'نبذة 30 حرف على الأقل', 'سعر الساعة', 'الرقم القومي (14 رقم)', 'السن (18 سنة أو أكتر)', 'أيام الشغل'] %}
+                    <ul class="checklist">{% for item in all_items %}<li class="{{ 'no' if item in missing else 'ok' }}"><i class="fas {{ 'fa-times-circle' if item in missing else 'fa-check-circle' }}"></i> {{ item }}</li>{% endfor %}</ul>
+                </div>
+                <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-save"></i> حفظ الملف</button>
+            </aside>
+            <div class="d-grid gap-4">
+                <div class="card-c card-pad d-grid gap-3">
+                    <h2 class="h5 m-0">البيانات الأساسية</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6" data-field><label class="form-label" for="phone">الموبايل</label><input class="form-control ltr text-end" id="phone" name="phone" value="{{ form.phone }}" required pattern="01[0125][0-9]{8}" data-msg="11 رقم ويبدأ بـ 01."></div>
+                        <div class="col-md-6" data-field><label class="form-label" for="area">المنطقة اللي بتشتغلي فيها</label><select class="form-select" id="area" name="area" required><option value="">اختاري</option>{% for a in AREAS %}<option {{ 'selected' if form.area == a }}>{{ a }}</option>{% endfor %}</select></div>
+                        <div class="col-md-4" data-field><label class="form-label" for="age">السن</label><input class="form-control" type="number" min="18" max="70" id="age" name="age" value="{{ form.age }}" required></div>
+                        <div class="col-md-4" data-field><label class="form-label" for="years">سنين الخبرة</label><input class="form-control" type="number" min="0" max="50" id="years" name="years" value="{{ form.years }}" required></div>
+                        <div class="col-md-4" data-field><label class="form-label" for="hourly_rate">سعر الساعة (ج.م)</label><input class="form-control" type="number" min="20" max="1000" id="hourly_rate" name="hourly_rate" value="{{ form.hourly_rate }}" required></div>
+                        <div class="col-md-6" data-field><label class="form-label" for="national_id">الرقم القومي <small class="text-muted-c">(للإدارة بس)</small></label><input class="form-control ltr text-end" id="national_id" name="national_id" value="{{ form.national_id }}" inputmode="numeric" pattern="[0-9]{14}" data-msg="14 رقم." maxlength="14"></div>
+                        <div class="col-md-6"><label class="form-label" for="education">المؤهل</label><input class="form-control" id="education" name="education" value="{{ form.education }}" maxlength="100" placeholder="مثلًا: بكالوريوس رياض أطفال"></div>
+                        <div class="col-12"><label class="form-label" for="bio">نبذة عنك</label><textarea class="form-control" id="bio" name="bio" rows="4" maxlength="800" data-counter="bioCount" placeholder="خبرتك، بتحبي تعملي إيه مع الأطفال، شهادات…">{{ form.bio }}</textarea><div class="form-hint text-start" id="bioCount"></div></div>
+                    </div>
+                </div>
+                <div class="card-c card-pad d-grid gap-3">
+                    <h2 class="h5 m-0">المواعيد</h2>
+                    <div><span class="form-label d-block">أيام الشغل</span>
+                        <div class="day-pick">{% for n in DAY_ORDER %}<label><input type="checkbox" name="days" value="{{ n }}" {{ 'checked' if n|string in form.days }}><span>{{ WEEKDAYS[n] }}</span></label>{% endfor %}</div></div>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-4" data-field><label class="form-label" for="from_time">من الساعة</label><input class="form-control" type="time" id="from_time" name="from_time" value="{{ form.from_time }}" required></div>
+                        <div class="col-6 col-md-4" data-field><label class="form-label" for="to_time">لحد الساعة</label><input class="form-control" type="time" id="to_time" name="to_time" value="{{ form.to_time }}" required></div>
+                        <div class="col-md-4"><label class="form-label" for="max_children">أقصى عدد أطفال</label><select class="form-select" id="max_children" name="max_children">{% for n in range(1, MAX_CHILDREN + 1) %}<option {{ 'selected' if form.max_children == n|string }}>{{ n }}</option>{% endfor %}</select></div>
+                    </div>
+                </div>
+                <div class="card-c card-pad d-grid gap-3">
+                    <h2 class="h5 m-0">مهاراتك</h2>
+                    <div class="check-grid">{% for k, v in SKILLS.items() %}<label><input type="checkbox" name="skills" value="{{ k }}" {{ 'checked' if k in form.skills }}> <i class="fas {{ v[1] }}"></i> {{ v[0] }}</label>{% endfor %}</div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block page_js %}
+<script>
+    // Preview the chosen photo before uploading.
+    (function () {
+        var file = document.getElementById('photo'), preview = document.getElementById('photoPreview');
+        file.addEventListener('change', function () {
+            if (file.files && file.files[0]) {
+                var img = document.createElement('img');
+                img.alt = '';
+                img.src = URL.createObjectURL(file.files[0]);
+                preview.innerHTML = '';
+                preview.appendChild(img);
+            }
+        });
+    })();
+</script>
+{% endblock %}

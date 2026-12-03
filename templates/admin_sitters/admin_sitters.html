@@ -1,0 +1,44 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, photo, stars, sitter_badge, days, empty, csrf with context %}
+{% block title %}اعتماد الجليسات{% endblock %}
+
+{% block content %}
+{{ page_head('اعتماد الجليسات', 'راجع بيانات كل جليسة قبل ما تظهر لأولياء الأمور. لو البيانات ناقصة، ارفض الطلب بسبب عشان تكمّله.', 'fa-user-check') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">{% for key, label in SITTER_STATUSES.items() %}<a href="{{ url_for('admin_sitters', status=key) }}" class="{{ 'active' if status == key }}">{{ label }} <small>({{ counts.get(key, 0) }})</small></a>{% endfor %}<a href="{{ url_for('admin_sitters', status='all') }}" class="{{ 'active' if status not in SITTER_STATUSES }}">الكل</a></div>
+        <div class="row-list">
+            {% for s in sitters %}
+                {% set miss = missing[s.user_id] %}
+                <div class="card-c card-pad review-card">
+                    <div class="d-flex flex-wrap align-items-start gap-3">
+                        {{ photo(s.name, s.photo, 'lg') }}
+                        <div class="flex-grow-1 min-w-0">
+                            <h3 class="h5 mb-1"><a class="text-reset" href="{{ url_for('sitter', sitter_id=s.user_id) }}">{{ s.name }}</a> {{ sitter_badge(s.status) }}</h3>
+                            <p class="text-muted-c small mb-2">{{ s.email }} · <span class="ltr">{{ s.phone }}</span> · {{ s.area or 'من غير منطقة' }} · سجّلت {{ s.created_at|time_ago }}</p>
+                            <p class="mb-2">{{ s.bio or 'من غير نبذة' }}</p>
+                            <div class="d-flex flex-wrap gap-2 small mb-2">
+                                <span class="chip">السن: {{ s.age or '—' }}</span><span class="chip">الخبرة: {{ s.years|years }}</span><span class="chip">{{ s.hourly_rate or '—' }} ج.م/ساعة</span>
+                                <span class="chip">الرقم القومي: <span class="ltr">{{ s.national_id or '—' }}</span></span>{% if s.education %}<span class="chip">{{ s.education }}</span>{% endif %}
+                                {% if s.rating %}<span class="chip">{{ stars(s.rating) }} {{ s.rating }} ({{ s.ratings_count }})</span>{% endif %}
+                            </div>
+                            {{ days(s.days) }}
+                            {% if s.review_note %}<p class="small mt-2 mb-0"><i class="fas fa-reply"></i> ملاحظة سابقة: {{ s.review_note }}</p>{% endif %}
+                        </div>
+                        <div class="check-box">
+                            <b class="small d-block mb-1">البيانات مكتملة؟</b>
+                            {% if miss %}<ul class="checklist">{% for m in miss %}<li class="no"><i class="fas fa-times-circle"></i> {{ m }}</li>{% endfor %}</ul>
+                            {% else %}<p class="checklist mb-0"><span class="ok"><i class="fas fa-check-circle"></i> كل البيانات كاملة</span></p>{% endif %}
+                            <div class="row-actions justify-content-start mt-2">
+                                {% if s.status != 'approved' %}<form method="post" action="{{ url_for('admin_sitter_review', sitter_id=s.user_id) }}">{{ csrf() }}<input type="hidden" name="decision" value="approved"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-primary btn-sm" type="submit" {{ 'disabled' if miss }}><i class="fas fa-check"></i> اعتماد</button></form>{% endif %}
+                                {% if s.status in ('pending',) %}<form method="post" action="{{ url_for('admin_sitter_review', sitter_id=s.user_id) }}" data-confirm="رفض طلب {{ s.name }} لحد ما تكمّل بياناتها؟" data-confirm-notes="إيه الناقص؟ (هيوصلها)" data-confirm-label="رفض">{{ csrf() }}<input type="hidden" name="decision" value="rejected"><input type="hidden" name="notes" value="{{ miss|join('، ') }}"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm" type="submit">رفض</button></form>{% endif %}
+                                {% if s.status == 'approved' %}<form method="post" action="{{ url_for('admin_sitter_review', sitter_id=s.user_id) }}" data-confirm="إيقاف {{ s.name }}؟ مش هتظهر للأسر." data-confirm-notes="السبب (هيوصلها)" data-confirm-label="إيقاف">{{ csrf() }}<input type="hidden" name="decision" value="suspended"><input type="hidden" name="notes"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm text-danger" type="submit">إيقاف</button></form>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}{{ empty('fa-user-check', 'مفيش جليسات هنا', 'جرّب تبويب تاني.') }}{% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

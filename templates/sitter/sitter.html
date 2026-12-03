@@ -1,0 +1,87 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import photo, stars, avatar, days, csrf, sitter_badge with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='sitter/sitter.css') }}">{% endblock %}
+
+{% block content %}
+<section class="s-hero">
+    <div class="container">
+        {% if not public %}<div class="notice"><i class="fas fa-hourglass-half"></i><span>الملف ده {{ SITTER_STATUSES[s.status] }} ومش ظاهر لأولياء الأمور.{% if s.review_note %} ملاحظة الإدارة: {{ s.review_note }}{% endif %}</span></div>{% endif %}
+        <div class="s-hero-inner">
+            {{ photo(s.name, s.photo, 'xl') }}
+            <div>
+                <div class="d-flex flex-wrap gap-2 mb-1"><span class="chip chip-dark-c"><i class="fas fa-user-check"></i> معتمدة بعد مراجعة البيانات</span>{% if s.age %}<span class="chip chip-dark-c">{{ s.age }} سنة</span>{% endif %}</div>
+                <h1>{{ s.name }}</h1>
+                <p class="s-meta"><i class="fas fa-map-marker-alt"></i> {{ s.area }} · <i class="fas fa-award"></i> خبرة {{ s.years|years }}{% if s.education %} · <i class="fas fa-graduation-cap"></i> {{ s.education }}{% endif %}</p>
+                <div class="s-score">{% if s.rating %}<b>{{ s.rating }}</b> {{ stars(s.rating) }} <span>{{ s.ratings_count }} تقييم · {{ s.visits }} زيارة</span>{% else %}<span class="chip chip-peach"><i class="fas fa-seedling"></i> جليسة جديدة، كن أول أسرة تقيّمها</span>{% endif %}</div>
+            </div>
+            <div class="s-price"><small>سعر الساعة</small><b>{{ s.hourly_rate }}</b><small>ج.م</small></div>
+        </div>
+    </div>
+</section>
+
+<section class="section-sm">
+    <div class="container s-layout">
+        <div class="d-grid gap-4">
+            <div class="card-c card-pad">
+                <h2 class="h5">عن {{ s.name|first_name }}</h2>
+                <p class="mb-3">{{ s.bio }}</p>
+                <div class="d-flex flex-wrap gap-2">{% for k in s.skills|csv %}<span class="skill"><i class="fas {{ SKILLS[k][1] }}"></i> {{ SKILLS[k][0] }}</span>{% endfor %}</div>
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h5">المواعيد</h2>
+                {{ days(s.days) }}
+                <p class="mt-3 mb-1"><i class="far fa-clock text-muted-c"></i> من <b>{{ s.from_time|nice_clock }}</b> لـ <b>{{ s.to_time|nice_clock }}</b> · لحد <b>{{ s.max_children }}</b> {{ 'طفل' if s.max_children == 1 else 'أطفال' }} في الزيارة</p>
+                {% if upcoming %}<p class="mb-1 mt-3 text-muted-c small">الأوقات المحجوزة قريب (مش متاحة):</p>
+                    <div class="d-flex flex-wrap gap-2">{% for u in upcoming %}<span class="chip">{{ u.day|nice_date }} · {{ u.start_time|nice_clock }} – {{ u|end_clock }}</span>{% endfor %}</div>{% endif %}
+            </div>
+            <div class="card-c card-pad" id="reviews">
+                <h2 class="h5">تقييمات الأسر</h2>
+                {% for r in reviews %}
+                    <div class="review">{{ avatar(r.parent_name, 'md') }}<div><b>{{ r.parent_name }}</b> {{ stars(r.rating) }}{% if r.review %}<p>{{ r.review }}</p>{% endif %}<small class="text-muted-c">{{ r.rated_at|time_ago }}</small></div></div>
+                {% else %}<p class="text-muted-c mb-0">لسه مفيش تقييمات.</p>{% endfor %}
+            </div>
+        </div>
+
+        <aside class="book-box card-c card-pad" id="book">
+            <h2 class="h5 mb-1"><i class="fas fa-calendar-plus"></i> احجز زيارة</h2>
+            <p class="form-hint mt-0">الحجز بيبقى «قيد الانتظار» لحد ما {{ s.name|first_name }} تأكده، وهيوصلك إشعار.</p>
+            {% if current_user and current_user.role == 'parent' and public %}
+                {% if children %}
+                <form method="post" class="d-grid gap-3" id="bookForm" data-validate data-rate="{{ s.hourly_rate }}" data-extra="{{ EXTRA_CHILD_RATE }}" data-discount="{{ DISCOUNT if first else 0 }}">
+                    {{ csrf() }}
+                    <div class="row g-2">
+                        <div class="col-6" data-field><label class="form-label" for="day">اليوم</label><input class="form-control" type="date" id="day" name="day" min="{{ today }}" value="{{ form.day }}" required></div>
+                        <div class="col-6" data-field><label class="form-label" for="start_time">من الساعة</label><input class="form-control" type="time" id="start_time" name="start_time" step="1800" value="{{ form.start_time }}" required></div>
+                    </div>
+                    <div><label class="form-label" for="hours">عدد الساعات</label>
+                        <select class="form-select" id="hours" name="hours">{% for h in range(1, MAX_HOURS + 1) %}<option value="{{ h }}" {{ 'selected' if form.hours == h|string }}>{{ h|hours }}</option>{% endfor %}</select></div>
+                    <div><span class="form-label d-block">الأطفال <small class="text-muted-c">(لحد {{ s.max_children }})</small></span>
+                        <div class="kid-pick">{% for c in children %}<label><input type="checkbox" name="children" value="{{ c.id }}" {{ 'checked' if c.id in form.children or (not form.children and loop.first) }}><span><i class="fas {{ 'fa-female' if c.gender == 'girl' else 'fa-male' }}" style="color: {{ '#C23D6B' if c.gender == 'girl' else '#2F6FC4' }}"></i><span>{{ c.name }}<small>{{ c.birth_date|age }}</small></span></span></label>{% endfor %}</div>
+                        <a class="small" href="{{ url_for('children') }}">+ ضيف طفل</a></div>
+                    <div data-field><label class="form-label" for="address">عنوان البيت</label><input class="form-control" id="address" name="address" value="{{ form.address }}" required minlength="5" maxlength="200"></div>
+                    <div><label class="form-label" for="notes">ملاحظات للجليسة <small class="text-muted-c">(اختياري)</small></label><textarea class="form-control" id="notes" name="notes" rows="2" maxlength="500" placeholder="قواعد البيت، الأكل، الشاشات…">{{ form.notes }}</textarea></div>
+                    <div class="cost-box" aria-live="polite">
+                        <div><span>{{ s.hourly_rate }} ج.م × <span id="cHours">3</span> ساعات</span><b id="cBase">—</b></div>
+                        <div id="cExtraRow" hidden><span>أطفال زيادة ({{ EXTRA_CHILD_RATE }} ج.م/ساعة لكل طفل)</span><b id="cExtra">—</b></div>
+                        {% if first %}<div class="text-success"><span><i class="fas fa-gift"></i> خصم أول حجز {{ DISCOUNT }}٪</span><b id="cDiscount">—</b></div>{% endif %}
+                        <div class="total"><span>الإجمالي</span><b id="cTotal">—</b></div>
+                    </div>
+                    <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-paper-plane"></i> ابعت طلب الحجز</button>
+                    <small class="text-muted-c"><i class="fas fa-user-shield"></i> عنوانك وملاحظات أطفالك بتظهر للجليسة بعد ما تأكد الحجز بس.</small>
+                </form>
+                {% else %}
+                    <div class="empty p-4"><span class="empty-icon"><i class="fas fa-child"></i></span><h3 class="h5">ضيف أطفالك الأول</h3><p>عشان الجليسة تعرف هتراعي مين وعندهم إيه ملاحظات.</p><a class="btn btn-primary" href="{{ url_for('children', back=request.path) }}">ضيف طفل</a></div>
+                {% endif %}
+            {% elif not current_user %}
+                <a class="btn btn-primary btn-lg w-100" href="{{ url_for('login', next=request.full_path) }}"><i class="fas fa-sign-in-alt"></i> ادخل عشان تحجز</a>
+                <a class="btn btn-ghost w-100 mt-2" href="{{ url_for('register', next=request.path) }}">حساب جديد لولي أمر</a>
+            {% else %}
+                <p class="notice mb-0"><i class="fas fa-info-circle"></i><span>الحجز متاح لحسابات أولياء الأمور بس.</span></p>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+{% endblock %}
+
+{% block page_js %}<script src="{{ url_for('static', filename='sitter/sitter.js') }}"></script>{% endblock %}

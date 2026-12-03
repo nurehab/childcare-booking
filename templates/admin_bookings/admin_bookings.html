@@ -1,0 +1,41 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, status_badge, empty with context %}
+{% block title %}الحجوزات{% endblock %}
+
+{% block content %}
+{{ page_head('الحجوزات', 'ابحث في الحجوزات بالحالة أو التاريخ أو الاسم أو رقم الحجز.', 'fa-calendar-alt') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            <a href="{{ url_for('admin_bookings', **clean(f, status='')) }}" class="{{ 'active' if not f.status }}">الكل</a>
+            {% for key, label in STATUSES.items() %}<a href="{{ url_for('admin_bookings', **clean(f, status=key)) }}" class="{{ 'active' if f.status == key }}">{{ label }} <small>({{ counts.get(key, 0) }})</small></a>{% endfor %}
+        </div>
+        <form class="filter-bar" method="get">
+            <input type="hidden" name="status" value="{{ f.status }}">
+            <div class="search"><i class="fas fa-search"></i><label class="visually-hidden" for="q">بحث</label><input class="form-control" type="search" id="q" name="q" value="{{ f.q }}" placeholder="ولي الأمر أو الجليسة أو HC-00001"></div>
+            <label class="visually-hidden" for="day">التاريخ</label><input class="form-control" style="flex: 0 1 170px" type="date" id="day" name="day" value="{{ f.day }}">
+            <button class="btn btn-primary" type="submit">بحث</button>
+            {% if f.q or f.day %}<a class="btn btn-ghost" href="{{ url_for('admin_bookings', status=f.status) }}">مسح</a>{% endif %}
+        </form>
+        {% if bookings %}
+        <div class="table-wrap">
+            <table class="table-c">
+                <thead><tr><th>الحجز</th><th>ولي الأمر</th><th>الجليسة</th><th>الموعد</th><th>التكلفة</th><th>الحالة</th></tr></thead>
+                <tbody>
+                {% for b in bookings %}
+                    <tr>
+                        <td><a class="cell-title ltr" href="{{ url_for('booking', booking_id=b.id) }}">{{ b.id|code }}</a><span class="cell-sub d-block">{{ b.created_at|time_ago }}</span></td>
+                        <td>{{ b.parent_name }}<span class="cell-sub d-block">{{ b.parent_area }}</span></td>
+                        <td>{{ b.sitter_name }}</td>
+                        <td>{{ b.day|nice_date }}<span class="cell-sub d-block">{{ b.start_time|nice_clock }} · {{ b.hours|hours }}</span></td>
+                        <td>{{ b.cost|money }}</td>
+                        <td>{{ status_badge(b.status) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}{{ empty('fa-calendar-alt', 'مفيش حجوزات', 'جرّب فلتر تاني.') }}{% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, booking_row, empty with context %}
+{% block title %}حجوزاتي{% endblock %}
+
+{% block content %}
+{% call page_head('حجوزاتي', 'كل حجوزاتك وحالتها. أي تغيير هيوصلك إشعار.', 'fa-calendar-check') %}
+    <a class="btn btn-acc" href="{{ url_for('sitters') }}"><i class="fas fa-plus"></i> حجز جديد</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        {% if not children_count %}<p class="notice"><i class="fas fa-child"></i><span>لسه ما ضفتش أطفالك. <a href="{{ url_for('children') }}">ضيفهم دلوقتي</a> عشان تقدر تحجز.</span></p>{% endif %}
+        {% if badges.rate %}<p class="notice notice-green"><i class="fas fa-star"></i><span>عندك {{ badges.rate }} زيارة مستنية تقييمك.</span></p>{% endif %}
+        <div class="grid-4 mb-4">
+            <div class="stat"><span class="stat-icon acc"><i class="fas fa-hourglass-half"></i></span><div><strong>{{ stats.open }}</strong><span>حجز جاي</span></div></div>
+            <div class="stat"><span class="stat-icon"><i class="fas fa-heart"></i></span><div><strong>{{ stats.done }}</strong><span>زيارة اكتملت</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="far fa-clock"></i></span><div><strong>{{ stats.hours }}</strong><span>ساعة رعاية</span></div></div>
+            <div class="stat"><span class="stat-icon dark"><i class="fas fa-wallet"></i></span><div><strong>{{ stats.spent|money }}</strong><span>إجمالي المدفوع</span></div></div>
+        </div>
+        <div class="task-list">
+            {% for b in bookings %}{{ booking_row(b, kids[b.id], 'sitter') }}{% else %}
+                {{ empty('fa-calendar-plus', 'لسه ما حجزتش', 'دوّر على جليسة في منطقتك واحجز أول زيارة بخصم ' ~ DISCOUNT ~ '٪.', url_for('sitters'), 'دوّر على جليسة') }}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

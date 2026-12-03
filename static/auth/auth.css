@@ -1,0 +1,35 @@
+/* Login and register: a split card, a bedtime-sky side with stars and clouds. */
+.auth-wrap { padding: 48px 0 64px; }
+.auth-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); max-width: 980px; margin: 0 auto; overflow: hidden; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
+.auth-side { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 38px 32px 70px; overflow: hidden; color: var(--band-ink);
+    background: radial-gradient(400px 200px at 100% 0%, rgba(255, 159, 127, .4), transparent 70%), linear-gradient(160deg, var(--band-2), var(--band)); }
+.auth-side::after { content: ''; position: absolute; left: 0; right: 0; bottom: 26px; height: 5px; background: radial-gradient(40px 30px at 40px 40px, var(--surface) 98%, transparent 100%) 0 0 / 110px 40px repeat-x; height: 40px; bottom: -1px; }
+.auth-side h2 { margin: 0; color: #fff; font-size: 1.8rem; }
+.auth-side p { margin: 0; color: var(--band-muted); }
+.auth-side ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.auth-side li { display: flex; gap: 10px; align-items: center; font-size: 14.5px; }
+.auth-side li i { width: 32px; height: 32px; display: grid; place-items: center; flex: none; border-radius: 50%; background: rgba(255, 159, 127, .18); color: #FFB59B; }
+.auth-form { padding: 38px 34px; }
+.auth-form h1 { margin: 0 0 4px; font-size: 1.9rem; }
+.auth-form > p { color: var(--muted); }
+.demo-box { margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13px; color: var(--ink-2); }
+.demo-box code { color: var(--pri-text); direction: ltr; unicode-bidi: isolate; }
+@media (max-width: 767.98px) { .auth-card { grid-template-columns: minmax(0, 1fr); } .auth-side { padding: 28px 22px 62px; } .auth-form { padding: 26px 20px; } }
+.role-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.role-pick label { cursor: pointer; min-width: 0; }
+.role-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.role-pick span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border: 1px solid var(--line-2); border-radius: 14px; text-align: center; font-weight: 700; font-size: 14px; }
+.role-pick span i { font-size: 20px; color: var(--pri-text); }
+.role-pick span small { color: var(--muted); font-weight: 500; font-size: 11.5px; }
+.role-pick input:checked + span { border-color: var(--pri); background: var(--pri-soft); box-shadow: inset 0 0 0 1px var(--pri); }
+.role-pick input:focus-visible + span { outline: 2px solid var(--pri); outline-offset: 2px; }
+@media (max-width: 399.98px) { .role-pick span small { display: none; } }
+[data-for][hidden] { display: none !important; }
+.role-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.role-pick label { cursor: pointer; min-width: 0; }
+.role-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.role-pick span { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border: 2px solid var(--line-2); border-radius: 18px; text-align: center; font-weight: 700; font-size: 14.5px; }
+.role-pick span i { font-size: 22px; color: var(--pri-text); }
+.role-pick span small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.role-pick input:checked + span { border-color: var(--pri); background: var(--pri-soft); }
+.role-pick input:focus-visible + span { outline: 2px solid var(--pri); outline-offset: 2px; }

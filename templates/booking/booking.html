@@ -1,0 +1,118 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import status_badge, tracker, avatar, photo, stars, csrf with context %}
+{% block title %}الحجز {{ b.id|code }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='sitter/sitter.css') }}">{% endblock %}
+{% set me = current_user %}
+{% set is_parent = me.id == b.parent_id %}
+{% set is_sitter = me.id == b.sitter_id %}
+{% set is_admin = me.role == 'admin' %}
+{% set private_open = is_parent or is_admin or b.status in ('confirmed', 'completed') %}
+
+{% block content %}
+<section class="bk-head">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+            <span class="bk-code text-muted-c">{{ b.id|code }}</span>{{ status_badge(b.status) }}
+            <small class="text-muted-c ms-auto">اتبعت {{ b.created_at|time_ago }}</small>
+        </div>
+        <h1 class="h2 mb-3">{{ b.day|nice_date }} · {{ b.start_time|nice_clock }} – {{ b|end_clock }}</h1>
+        {{ tracker(b) }}
+        {% if b.status == 'cancelled' %}<p class="notice notice-red mt-3 mb-0"><i class="fas fa-times-circle"></i><span>الحجز اتلغى {{ {'parent': 'من ولي الأمر', 'sitter': 'من الجليسة', 'admin': 'من الإدارة'}.get(b.cancelled_by, '') }}.{% if b.cancel_reason %} السبب: {{ b.cancel_reason }}{% endif %}</span></p>{% endif %}
+    </div>
+</section>
+
+<section class="section-sm">
+    <div class="container bk-layout">
+        <div class="d-grid gap-4">
+            {% if is_sitter and b.status == 'pending' %}
+                <div class="action-box">
+                    <h3><i class="fas fa-inbox"></i> طلب حجز جديد مستني ردك</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        <form method="post" action="{{ url_for('booking_respond', booking_id=b.id) }}">{{ csrf() }}<input type="hidden" name="decision" value="accept"><button class="btn btn-primary" type="submit"><i class="fas fa-check"></i> قبول الحجز</button></form>
+                        <form method="post" action="{{ url_for('booking_respond', booking_id=b.id) }}" data-confirm="هتعتذري عن الحجز ده؟" data-confirm-notes="السبب (هيوصل لولي الأمر)" data-confirm-label="اعتذار">{{ csrf() }}<input type="hidden" name="decision" value="reject"><input type="hidden" name="notes"><button class="btn btn-ghost text-danger" type="submit">اعتذار</button></form>
+                    </div>
+                    <small class="text-muted-c">العنوان وملاحظات الأطفال ورقم ولي الأمر هيظهروا ليكي أول ما تقبلي.</small>
+                </div>
+            {% endif %}
+            {% if is_sitter and b.status == 'confirmed' %}
+                {% if started %}
+                <form method="post" action="{{ url_for('booking_complete', booking_id=b.id) }}" class="action-box">
+                    {{ csrf() }}
+                    <h3><i class="fas fa-clipboard-check"></i> خلصت الزيارة؟ اكتبي تقرير قصير للأسرة</h3>
+                    <div class="report-pick">{% for k, v in REPORT_ITEMS.items() %}<label><input type="checkbox" name="report" value="{{ k }}"><span><i class="fas {{ v[1] }}"></i> {{ v[0] }}</span></label>{% endfor %}</div>
+                    <textarea class="form-control" name="report_note" rows="2" maxlength="500" placeholder="أي حاجة حابة تقوليها: نام الساعة كام، أكل إيه، كان مبسوط…" aria-label="ملاحظة للأسرة"></textarea>
+                    <button class="btn btn-primary justify-self-start" type="submit"><i class="fas fa-check-double"></i> الزيارة اكتملت</button>
+                </form>
+                {% else %}
+                <div class="notice notice-green"><i class="fas fa-calendar-check"></i><span>الحجز مؤكد. بعد ما الزيارة تبدأ هتقدري تسجّليها مكتملة وتكتبي التقرير.</span></div>
+                {% endif %}
+            {% endif %}
+            {% if is_parent and b.status == 'completed' and not b.rated_at %}
+                <form method="post" action="{{ url_for('booking_rate', booking_id=b.id) }}" class="action-box" data-validate>
+                    {{ csrf() }}
+                    <h3><i class="fas fa-star"></i> إيه رأيك في {{ b.sitter_name }}؟</h3>
+                    <div class="star-input" role="radiogroup" aria-label="التقييم">{% for n in range(5, 0, -1) %}<input type="radio" name="rating" id="r{{ n }}" value="{{ n }}" required><label for="r{{ n }}" title="{{ n }}"><i class="fas fa-star"></i></label>{% endfor %}</div>
+                    <textarea class="form-control" name="review" rows="2" maxlength="600" placeholder="احكي للأسر التانية عن التجربة…" aria-label="تعليقك"></textarea>
+                    <button class="btn btn-primary justify-self-start" type="submit"><i class="fas fa-paper-plane"></i> انشر التقييم</button>
+                </form>
+            {% endif %}
+
+            {% if b.status == 'completed' and (b.report or b.report_note) %}
+                <div class="card-c card-pad">
+                    <h2 class="h5"><i class="fas fa-clipboard-check text-muted-c"></i> تقرير الزيارة من {{ b.sitter_name|first_name }}</h2>
+                    <div class="report">{% for k in b.report|csv %}<span><i class="fas {{ REPORT_ITEMS[k][1] }}"></i> {{ REPORT_ITEMS[k][0] }}</span>{% endfor %}</div>
+                    {% if b.report_note %}<p class="mt-3 mb-0">«{{ b.report_note }}»</p>{% endif %}
+                </div>
+            {% endif %}
+
+            <div class="card-c card-pad">
+                <h2 class="h5">الأطفال</h2>
+                <div class="d-grid gap-2">
+                {% for c in children %}
+                    <div class="child"><span class="child-face {{ c.gender }}"><i class="fas {{ 'fa-female' if c.gender == 'girl' else 'fa-male' }}"></i></span>
+                        <div class="flex-grow-1"><b>{{ c.name }}</b><small>{{ c.birth_date|age }}</small>
+                            {% if c.notes %}{% if private_open %}<div class="notes"><i class="fas fa-notes-medical"></i> {{ c.notes }}</div>{% else %}<small class="mt-1"><i class="fas fa-lock"></i> فيه ملاحظات خاصة هتظهر بعد التأكيد</small>{% endif %}{% endif %}</div></div>
+                {% endfor %}
+                </div>
+            </div>
+
+            <div class="card-c card-pad">
+                <h2 class="h5">تفاصيل الحجز</h2>
+                <div class="info-list">
+                    <div><span>التاريخ</span><b>{{ b.day|nice_date }}</b></div>
+                    <div><span>الوقت</span><b>{{ b.start_time|nice_clock }} – {{ b|end_clock }} ({{ b.hours|hours }})</b></div>
+                    <div><span>العنوان</span><b>{% if private_open %}{{ b.address }}{% else %}{{ b.parent_area }} <small class="text-muted-c">(العنوان بالتفصيل بعد التأكيد)</small>{% endif %}</b></div>
+                    <div><span>سعر الساعة</span><b>{{ b.rate|money }}</b></div>
+                    {% if b.discount %}<div><span>خصم أول حجز</span><b class="text-success">− {{ b.discount|money }}</b></div>{% endif %}
+                    <div><span>الإجمالي</span><b>{{ b.cost|money }}</b></div>
+                </div>
+                {% if b.notes %}<p class="mt-3 mb-0"><b>ملاحظات ولي الأمر:</b> {{ b.notes }}</p>{% endif %}
+            </div>
+
+            {% if b.rated_at %}
+                <div class="card-c card-pad"><h2 class="h5">التقييم</h2>{{ stars(b.rating) }}{% if b.review %}<p class="mt-2 mb-0">«{{ b.review }}»</p>{% endif %}</div>
+            {% endif %}
+        </div>
+
+        <aside class="d-grid gap-3 align-content-start">
+            <div class="card-c card-pad">
+                <h2 class="h5">الطرفين</h2>
+                <div class="person">{{ photo(b.sitter_name, b.sitter_photo, 'md') }}<span><b><a href="{{ url_for('sitter', sitter_id=b.sitter_id) }}">{{ b.sitter_name }}</a></b><small>الجليسة{% if is_parent and b.status in ('confirmed', 'completed') or is_admin %} · <a class="ltr" href="tel:{{ b.sitter_phone }}">{{ b.sitter_phone }}</a>{% endif %}</small></span></div>
+                <div class="person">{{ avatar(b.parent_name, 'md') }}<span><b>{{ b.parent_name }}</b><small>ولي الأمر{% if private_open and not is_parent %} · <a class="ltr" href="tel:{{ b.parent_phone }}">{{ b.parent_phone }}</a>{% endif %}</small></span></div>
+                {% if (is_sitter and b.status == 'confirmed' or is_admin) and b.emergency_phone %}
+                    <p class="notice mb-0 mt-2"><i class="fas fa-phone-alt"></i><span>رقم طوارئ: <a class="ltr" href="tel:{{ b.emergency_phone }}">{{ b.emergency_phone }}</a></span></p>
+                {% endif %}
+            </div>
+            {% if can_cancel or (is_admin and b.status in ('pending', 'confirmed')) %}
+                <form method="post" action="{{ url_for('booking_cancel', booking_id=b.id) }}" class="card-c card-pad" data-confirm="هتلغي الحجز ده؟ الطرف التاني هيوصله إشعار." data-confirm-notes="السبب (اختياري)" data-confirm-label="إلغاء الحجز">
+                    {{ csrf() }}<input type="hidden" name="notes">
+                    <button class="btn btn-ghost w-100 text-danger" type="submit"><i class="fas fa-times"></i> إلغاء الحجز</button>
+                    {% if is_parent %}<small class="d-block mt-2 text-muted-c">الإلغاء متاح لحد قبل الزيارة بـ {{ CANCEL_HOURS }} ساعات.</small>{% endif %}
+                </form>
+            {% elif is_parent and b.status in ('pending', 'confirmed') %}
+                <p class="notice mb-0"><i class="fas fa-info-circle"></i><span>فاضل أقل من {{ CANCEL_HOURS }} ساعات على الزيارة، فالإلغاء مش متاح من هنا. كلّم الجليسة.</span></p>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+{% endblock %}

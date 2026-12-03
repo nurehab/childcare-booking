@@ -1,0 +1,49 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head with context %}
+{% block title %}إزاي بيشتغل{% endblock %}
+
+{% block content %}
+{{ page_head('إزاي حضن بيشتغل؟', 'نظام واحد بيجمع أولياء الأمور والجليسات المعتمدات تحت إشراف الإدارة.', 'fa-route') }}
+<section class="section">
+    <div class="container">
+        <div class="section-head"><div><span class="kicker">لكل واحد دوره</span><h2>3 أدوار في النظام</h2></div></div>
+        <div class="grid-3">
+            <div class="card-c card-pad"><span class="block b1 mb-3"><i class="fas fa-user-friends" style="font-size: 18px"></i></span><h3 class="h5">ولي الأمر</h3>
+                <p class="text-muted-c mb-0">يعمل حساب ويضيف أطفاله وملاحظاتهم، يدوّر على جليسة بالمنطقة والموعد والسعر، يحجز ويتابع الحالة، ويقيّم بعد الزيارة.</p></div>
+            <div class="card-c card-pad"><span class="block b2 mb-3"><i class="fas fa-hand-holding-heart" style="font-size: 18px"></i></span><h3 class="h5">جليسة الأطفال</h3>
+                <p class="text-muted-c mb-0">تكمّل ملفها (الخبرة، السعر، المواعيد، المهارات) وتستنى الاعتماد، وبعدين تستقبل الطلبات وتقبلها أو ترفضها وتكتب تقرير بعد كل زيارة.</p></div>
+            <div class="card-c card-pad"><span class="block b3 mb-3"><i class="fas fa-user-shield" style="font-size: 18px"></i></span><h3 class="h5">المسؤول</h3>
+                <p class="text-muted-c mb-0">يراجع بيانات الجليسات ويعتمدهن أو يرفضهن، يدير المستخدمين والحجوزات، ويتابع التقارير والإحصائيات.</p></div>
+        </div>
+
+        <div class="section-head mt-5"><div><span class="kicker">رحلة الحجز</span><h2>من الطلب لحد التقييم</h2></div></div>
+        <div class="card-c card-pad">
+            <ol class="journey">
+                <li><b>بتبعت طلب الحجز</b> باليوم والساعة وعدد الساعات والأطفال ← بيتحفظ «قيد الانتظار» برقم زي HC-00012، والتكلفة بتتحسب لوحدها.</li>
+                <li><b>الجليسة بتقبل</b> ← «مؤكد» وإشعار ليك، أو <b>بتعتذر</b> ← «ملغي» وإشعار ليك عشان تختار جليسة تانية.</li>
+                <li><b>قبل الزيارة بيوم</b> بيوصلك تذكير إنت والجليسة.</li>
+                <li><b>بعد الزيارة</b> الجليسة بتسجّلها «مكتمل» وتكتب تقرير قصير (أكل، نام، لعب…)، وإنت بتقيّمها.</li>
+                <li>تقدر <b>تلغي</b> لحد قبل الزيارة بـ {{ CANCEL_HOURS }} ساعات.</li>
+            </ol>
+            <div class="cost-box" style="max-width: 520px">
+                <b>إزاي التكلفة بتتحسب؟</b>
+                <div><span>سعر ساعة الجليسة × عدد الساعات</span><span>مثلًا 90 × 3 = 270 ج.م</span></div>
+                <div><span>+ {{ EXTRA_CHILD_RATE }} ج.م في الساعة لكل طفل زيادة</span><span>طفلين: + 60 ج.م</span></div>
+                <div><span>− {{ DISCOUNT }}٪ خصم على أول حجز ليك</span><span>− 33 ج.م</span></div>
+                <div class="total"><span>الإجمالي</span><b>297 ج.م</b></div>
+            </div>
+        </div>
+
+        <div class="section-head mt-5" id="safety"><div><span class="kicker">الأمان والخصوصية</span><h2>إزاي بنحمي طفلك وبيتك</h2></div></div>
+        <div class="grid-2">
+            <div class="tip-card"><span class="ic"><i class="fas fa-user-check"></i></span><div><b>مراجعة البيانات قبل الاعتماد</b><span>الرقم القومي والسن (18 سنة أو أكتر) والخبرة والمواعيد لازم يكونوا كاملين، وإلا الطلب بيرجع للجليسة تكمّله.</span></div></div>
+            <div class="tip-card"><span class="ic"><i class="fas fa-eye-slash"></i></span><div><b>البيانات للطرف المعني بس</b><span>العنوان وملاحظات الأطفال ورقم الطوارئ ورقم ولي الأمر بيظهروا للجليسة بعد تأكيد الحجز بس، والرقم القومي مبيظهرش لحد غير الإدارة.</span></div></div>
+            <div class="tip-card"><span class="ic"><i class="fas fa-ban"></i></span><div><b>إيقاف المخالفين</b><span>الإدارة بتتابع التقييمات، والجليسة اللي تقييمها قليل بتظهر في التقارير وممكن تتوقف.</span></div></div>
+            <div class="tip-card"><span class="ic"><i class="fas fa-lock"></i></span><div><b>كلمات مرور متشفرة</b><span>ومحدش يقدر يفتح حجز أو بيانات طفل مش بتاعته.</span></div></div>
+        </div>
+
+        <div class="section-head mt-5" id="tips"><div><span class="kicker">نصايح</span><h2>إزاي تختار الجليسة المناسبة</h2></div></div>
+        <div class="grid-3">{% for icon, title, text in tips %}<div class="tip-card"><span class="ic"><i class="fas {{ icon }}"></i></span><div><b>{{ title }}</b><span>{{ text }}</span></div></div>{% endfor %}</div>
+    </div>
+</section>
+{% endblock %}

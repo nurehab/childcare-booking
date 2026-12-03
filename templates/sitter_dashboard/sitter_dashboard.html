@@ -1,0 +1,39 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, booking_row, empty, sitter_badge with context %}
+{% block title %}طلباتي{% endblock %}
+
+{% block content %}
+{% call page_head('أهلًا يا ' ~ current_user.name|first_name, 'طلبات الحجز الجديدة وزياراتك الجاية ودخلك.', 'fa-hand-holding-heart') %}
+    {{ sitter_badge(profile.status) }}
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        {% if profile.status == 'pending' %}
+            <div class="notice"><i class="fas fa-hourglass-half"></i><span>ملفك تحت مراجعة الإدارة.{% if missing %} لسه ناقص: <b>{{ missing|join('، ') }}</b>. <a href="{{ url_for('sitter_profile') }}">كمّليه</a> عشان يتعتمد أسرع.{% endif %}</span></div>
+        {% elif profile.status == 'rejected' %}
+            <div class="notice notice-red"><i class="fas fa-edit"></i><span>ملفك محتاج استكمال.{% if profile.review_note %} ملاحظة الإدارة: {{ profile.review_note }}{% endif %} <a href="{{ url_for('sitter_profile') }}">عدّلي ملفك</a> وهيرجع للمراجعة.</span></div>
+        {% elif profile.status == 'suspended' %}
+            <div class="notice notice-red"><i class="fas fa-pause-circle"></i><span>حسابك موقوف ومش ظاهر للأسر. كلّمي الإدارة.</span></div>
+        {% endif %}
+        <div class="grid-4 mb-4">
+            <div class="stat"><span class="stat-icon {{ 'red' if pending else 'acc' }}"><i class="fas fa-inbox"></i></span><div><strong>{{ pending|length }}</strong><span>طلب مستني ردك</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-calendar-check"></i></span><div><strong>{{ upcoming|length }}</strong><span>زيارة مؤكدة جاية</span></div></div>
+            <div class="stat"><span class="stat-icon"><i class="fas fa-coins"></i></span><div><strong>{{ stats.net|money }}</strong><span>صافي دخلك {% if stats.rate %}بعد عمولة {{ stats.rate }}٪{% else %}(من غير عمولة 🎁){% endif %}</span></div></div>
+            <div class="stat"><span class="stat-icon amber"><i class="fas fa-star"></i></span><div><strong>{{ profile.rating or '—' }}</strong><span>تقييمك ({{ profile.ratings_count }}) · {{ stats.hours }} ساعة</span></div></div>
+        </div>
+
+        <h2 class="h4 mb-3"><i class="fas fa-inbox text-muted-c"></i> طلبات جديدة</h2>
+        <div class="task-list mb-4">
+            {% for b in pending %}{{ booking_row(b, kids[b.id], 'parent') }}{% else %}<p class="text-muted-c">مفيش طلبات جديدة دلوقتي.</p>{% endfor %}
+        </div>
+        <h2 class="h4 mb-3"><i class="fas fa-calendar-check text-muted-c"></i> زياراتي المؤكدة</h2>
+        <div class="task-list mb-4">
+            {% for b in upcoming %}{{ booking_row(b, kids[b.id], 'parent') }}{% else %}<p class="text-muted-c">مفيش زيارات مؤكدة.</p>{% endfor %}
+        </div>
+        {% if history %}
+        <h2 class="h4 mb-3"><i class="fas fa-history text-muted-c"></i> آخر الزيارات</h2>
+        <div class="task-list">{% for b in history %}{{ booking_row(b, kids[b.id], 'parent') }}{% endfor %}</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

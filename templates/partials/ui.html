@@ -1,0 +1,91 @@
+{# Small reusable pieces of UI. Import with: {% from 'partials/ui.html' import sitter_card, ... with context %} #}
+
+{% macro avatar(name, size='md') -%}
+    <span class="avatar avatar-{{ size }} tone-{{ (name|length) % 4 }}" aria-hidden="true">{{ name|initials }}</span>
+{%- endmacro %}
+
+{# the sitter's photo, or a soft blob with her initials #}
+{% macro photo(name, file, size='md') -%}
+    <span class="photo photo-{{ size }} blob-{{ (name|length) % 4 }}">{% if file %}<img src="{{ url_for('static', filename='uploads/' ~ file) }}" alt="صورة {{ name }}" loading="lazy">{% else %}{{ name|initials }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro stars(rating) -%}
+    {% set r = (rating or 0)|round|int %}
+    <span class="stars" aria-label="{{ rating or 0 }} من 5">
+        {%- for n in range(1, 6) %}<i class="{{ 'fas' if n <= r else 'far' }} fa-star"></i>{% endfor -%}
+    </span>
+{%- endmacro %}
+
+{% macro sitter_card(s, query='') -%}
+    <a class="sitter-card" href="{{ url_for('sitter', sitter_id=s.user_id) }}{{ query }}">
+        <span class="rate">{{ s.hourly_rate }} ج.م <small>/ ساعة</small></span>
+        <span class="yrs"><i class="fas fa-award"></i> {{ s.years|years }}</span>
+        {{ photo(s.name, s.photo, 'lg') }}
+        <h3>{{ s.name }}</h3>
+        <span class="meta"><i class="fas fa-map-marker-alt"></i> {{ s.area }}{% if s.age %} · {{ s.age }} سنة{% endif %}</span>
+        <span class="skills">{% for k in (s.skills|csv)[:3] %}<span class="skill"><i class="fas {{ SKILLS[k][1] }}"></i> {{ SKILLS[k][0] }}</span>{% endfor %}</span>
+        <span class="foot">{% if s.rating %}{{ stars(s.rating) }} <b>{{ s.rating }}</b> <small class="text-muted-c">({{ s.ratings_count }})</small>{% else %}<span class="chip chip-peach"><i class="fas fa-seedling"></i> جليسة جديدة</span>{% endif %}
+            <small class="text-muted-c">· {{ s.visits }} زيارة</small></span>
+    </a>
+{%- endmacro %}
+
+{% macro days(d) -%}
+    {% set on = d|csv %}
+    <span class="days">{% for n in DAY_ORDER %}<span class="{{ 'on' if n|string in on }}">{{ WEEKDAYS[n] }}</span>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}<span class="badge-s s-{{ status }}">{{ STATUSES[status] }}</span>{%- endmacro %}
+{% macro sitter_badge(status) -%}<span class="badge-s s-{{ status }}">{{ SITTER_STATUSES[status] }}</span>{%- endmacro %}
+
+{# «متابعة حالة الحجز»: pending → confirmed → completed #}
+{% macro tracker(b) -%}
+    {% set icons = {'pending': 'fa-paper-plane', 'confirmed': 'fa-check', 'completed': 'fa-heart'} %}
+    {% set labels = {'pending': 'قيد الانتظار', 'confirmed': 'مؤكد', 'completed': 'مكتمل'} %}
+    {% set at = STATUS_FLOW.index(b.status) if b.status in STATUS_FLOW else 0 %}
+    <div class="tracker {{ 'cancelled' if b.status == 'cancelled' }}">
+        {% for s in STATUS_FLOW %}
+            <div class="step {{ 'done' if loop.index0 <= at }} {{ 'current' if loop.index0 == at and b.status not in ('completed', 'cancelled') }}">
+                <span class="dot"><i class="fas {{ 'fa-times' if b.status == 'cancelled' and loop.first else icons[s] }}"></i></span><span>{{ 'ملغي' if b.status == 'cancelled' and loop.first else labels[s] }}</span>
+            </div>
+        {% endfor %}
+    </div>
+{%- endmacro %}
+
+{% macro booking_row(b, kids, who='sitter') -%}
+    <a class="card-c bk-row {{ b.status }}" href="{{ url_for('booking', booking_id=b.id) }}">
+        <span class="bk-date"><b>{{ b.day[8:10]|int }}</b><small>{{ b.day|month_name }}</small></span>
+        {% if who == 'sitter' %}{{ photo(b.sitter_name, b.sitter_photo, 'sm') }}{% else %}{{ avatar(b.parent_name, 'md') }}{% endif %}
+        <span class="bk-body">
+            <b>{{ b.sitter_name if who == 'sitter' else 'أسرة ' ~ b.parent_name }}</b>
+            <small><i class="far fa-clock"></i> {{ b.start_time|nice_clock }} – {{ b|end_clock }} ({{ b.hours|hours }}) · <span class="ltr">{{ b.id|code }}</span> · {{ b.cost|money }}</small>
+            <small><i class="fas fa-child"></i> {{ kids|map(attribute='name')|join('، ') }}</small>
+        </span>
+        {{ status_badge(b.status) }}
+    </a>
+{%- endmacro %}
+
+{% macro empty(icon, title, text, link=None, label=None) -%}
+    <div class="empty">
+        <span class="empty-icon"><i class="fas {{ icon }}"></i></span>
+        <h3>{{ title }}</h3>
+        <p>{{ text }}</p>
+        {% if link %}<a href="{{ link }}" class="btn btn-primary">{{ label }}</a>{% endif %}
+    </div>
+{%- endmacro %}
+
+{% macro page_head(title, text, icon='fa-baby') -%}
+    <section class="page-head">
+        <div class="container">
+            <div class="page-head-inner">
+                <span class="page-head-icon"><i class="fas {{ icon }}"></i></span>
+                <div>
+                    <h1>{{ title }}</h1>
+                    {% if text %}<p>{{ text }}</p>{% endif %}
+                </div>
+                {% if caller %}<div class="page-head-actions">{{ caller() }}</div>{% endif %}
+            </div>
+        </div>
+    </section>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
